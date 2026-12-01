@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d4ed8">
+<title>OJT Time Tracker</title>
+<style>
+:root{--blue:#1d4ed8;--blue-d:#1e3a8a;--blue-l:#dbeafe;--bg:#eef4ff;--ink:#0f1f45;--mute:#5b6b8c;--line:#d3def5;--red:#c62828;--ok:#16794c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.4;padding-bottom:84px}
+header{background:var(--blue);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:2px 0 0;font-size:.82rem;opacity:.85}
+main{max-width:760px;margin:0 auto;padding:14px}
+.view{display:none}.view.on{display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 12px;font-size:1.05rem;color:var(--blue-d)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--blue-l);border-radius:12px;padding:12px}
+.stat span{display:block;font-size:.8rem;color:var(--mute)}
+.stat b{font-size:1.5rem;color:var(--blue-d)}
+.bar{height:16px;background:var(--blue-l);border-radius:99px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;background:var(--blue);width:0;transition:width .4s}
+label{display:block;font-size:.85rem;font-weight:600;margin-bottom:4px}
+input{width:100%;font:inherit;padding:11px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:46px}
+input:focus,button:focus-visible{outline:3px solid #93b4f8;border-color:var(--blue)}
+.f{margin-bottom:12px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px;min-height:46px;cursor:pointer;background:var(--blue-l);color:var(--blue-d)}
+button.p{background:var(--blue);color:#fff}
+button.d{background:#fde8e8;color:var(--red)}
+button.sm{padding:6px 10px;min-height:36px;font-size:.85rem}
+.prev{background:var(--blue-l);border-radius:10px;padding:10px 12px;margin:4px 0 12px;font-weight:600;color:var(--blue-d)}
+.note{font-size:.85rem;color:var(--mute);margin:6px 0}
+.banner{background:#fff6d6;border:1px solid #f0d77a;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:.9rem;display:none}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-h h2{margin:0}
+.dow,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow div{text-align:center;font-size:.72rem;color:var(--mute);font-weight:600;padding:4px 0}
+.day{min-height:52px;padding:4px 2px;border-radius:10px;background:#f6f9ff;border:1.5px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--ink)}
+.day small{font-size:.68rem;font-weight:700}
+.day.rec{background:var(--blue);color:#fff}
+.day.today{border-color:var(--blue-d)}
+.day.sel{box-shadow:0 0 0 3px #93b4f8}
+.day.blank{visibility:hidden}
+.det h3{margin:0 0 8px;color:var(--blue-d)}
+.det p{margin:4px 0}
+.det .tot{background:var(--blue-l);border-radius:10px;padding:10px;margin:10px 0;font-weight:700}
+.det .row{display:flex;gap:8px;margin-top:10px}
+.det .row button{flex:1}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.88rem}
+th{background:var(--blue);color:#fff;text-align:left;padding:8px;font-weight:600;white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.a{display:flex;gap:6px}
+.off{padding:10px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.off b{color:var(--blue-d)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:6;padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{background:none;border-radius:0;color:var(--mute);font-size:.78rem;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button span{font-size:1.3rem}
+nav button.on{color:var(--blue);background:var(--blue-l)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--blue-d);color:#fff;padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9;max-width:90%}
+#toast.on{opacity:1}
+.empty{color:var(--mute);text-align:center;padding:18px 0}
+</style>
+</head>
+<body>
+<header><h1>OJT Time Tracker</h1><p>Record your duty hours. Data stays on this phone.</p></header>
+<main>
+
+<section class="view on" id="v-dash">
+  <div class="card">
+    <h2>OJT Hours Summary</h2>
+    <div class="grid2">
+      <div class="stat"><span>Total Accumulated Hours</span><b id="sTotal">0</b></div>
+      <div class="stat"><span>Remaining Hours</span><b id="sRem">0</b></div>
+      <div class="stat"><span>Total Duty Days</span><b id="sDays">0</b></div>
+      <div class="stat"><span>Completion</span><b id="sPct">0%</b></div>
+    </div>
+    <div class="bar"><i id="sBar"></i></div>
+  </div>
+  <div class="card">
+    <h2>Required OJT Hours</h2>
+    <div class="f"><label for="req">Hours required by your school</label><input id="req" type="number" min="1" step="any" inputmode="decimal"></div>
+    <p class="note">Change this if your school requires a different number. It saves automatically.</p>
+  </div>
+</section>
+
+<section class="view" id="v-add">
+  <div class="card">
+    <h2 id="formTitle">Add Attendance</h2>
+    <div class="banner" id="banner"></div>
+    <div class="f"><label for="fDate">Duty Date</label><input id="fDate" type="date"></div>
+    <div class="grid2">
+      <div class="f"><label for="fMI">Morning IN</label><input id="fMI" type="time"></div>
+      <div class="f"><label for="fMO">Morning OUT</label><input id="fMO" type="time"></div>
+      <div class="f"><label for="fAI">Afternoon IN</label><input id="fAI" type="time"></div>
+      <div class="f"><label for="fAO">Afternoon OUT</label><input id="fAO" type="time"></div>
+    </div>
+    <div class="f"><label for="fBrk">Other Unpaid Break (minutes)</label><input id="fBrk" type="number" min="0" step="1" inputmode="numeric" value="0"></div>
+    <div class="prev" id="prev">Credited hours: 0</div>
+    <p class="note">Lunch is not counted, because morning and afternoon are calculated separately. Overnight times (e.g. 10 PM to 6 AM) are supported.</p>
+    <div class="btns">
+      <button class="p" id="bSave">Save Attendance</button>
+      <button id="bEdit">Edit Attendance</button>
+      <button class="d" id="bDel">Delete Attendance</button>
+      <button id="bClear">Clear Form</button>
+    </div>
+    <p class="note">Edit and Delete work on the record for the date chosen above.</p>
+  </div>
+</section>
+
+<section class="view" id="v-cal">
+  <div class="card">
+    <div class="cal-h">
+      <button class="sm" id="pM" aria-label="Previous month">&lsaquo; Prev</button>
+      <h2 id="mTitle"></h2>
+      <button class="sm" id="nM" aria-label="Next month">Next &rsaquo;</button>
+    </div>
+    <div class="dow"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+    <div class="days" id="days"></div>
+    <p class="note">Blue dates have attendance. Tap a date to see details.</p>
+  </div>
+  <div class="card det" id="det"><p class="empty">Tap a date to view its attendance.</p></div>
+</section>
+
+<section class="view" id="v-hist">
+  <div class="card">
+    <h2>Attendance History</h2>
+    <div class="tw"><table>
+      <thead><tr><th>Date</th><th>Morning IN</th><th>Morning OUT</th><th>Afternoon IN</th><th>Afternoon OUT</th><th>Total Credited Hours</th><th>Actions</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+    <div class="btns"><button class="p" id="bCsv">Export CSV</button></div>
+  </div>
+  <div class="card">
+    <h2>Off-Duty Hours</h2>
+    <div id="offList"></div>
+    <p class="note">Time from the last OUT of one duty to the first IN of the next. Not counted in OJT hours.</p>
+  </div>
+</section>
+
+</main>
+<nav>
+  <button class="on" data-v="dash"><span>&#9638;</span>Summary</button>
+  <button data-v="add"><span>&#9998;</span>Attendance</button>
+  <button data-v="cal"><span>&#128197;</span>Calendar</button>
+  <button data-v="hist"><span>&#9776;</span>History</button>
+</nav>
+<div id="toast"></div>
+
+<script id="core">
+var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+var KEY="ojt_records_v1",RKEY="ojt_required_v1";
+function toMin(t){if(!t||typeof t!=="string")return null;var p=t.split(":");var h=+p[0],m=+p[1];return isNaN(h)||isNaN(m)?null:h*60+m}
+function sess(a,b){var x=toMin(a),y=toMin(b);if(x===null||y===null)return 0;var d=y-x;if(d<0)d+=1440;return d}
+function calc(r){return Math.max(0,sess(r.mi,r.mo)+sess(r.ai,r.ao)-(Math.max(0,Number(r.brk))||0))}
+function fmtT(t){var m=toMin(t);if(m===null)return "\u2014";var h=Math.floor(m/60),mm=m%60,ap=h>=12?"PM":"AM";h=h%12;if(h===0)h=12;return h+":"+(mm<10?"0":"")+mm+" "+ap}
+function fmtD(k){var p=k.split("-");return MONTHS[+p[1]-1]+" "+(+p[2])+", "+p[0]}
+function fmtD2(k){var p=k.split("-");return MONTHS[+p[1]-1].slice(0,3)+" "+(+p[2])}
+function num(x,d){return String(+(x).toFixed(d))}
+function fmtH(min){return num(min/60,2)}
+function hrs(min){var v=min/60;return num(v,2)+(v===1?" hour":" hours")}
+function dayNum(k){var p=k.split("-");return Math.round(Date.UTC(+p[0],+p[1]-1,+p[2])/86400000)}
+function lastOut(r){var s=[[r.ai,r.ao],[r.mi,r.mo]];for(var i=0;i<2;i++){if(s[i][1]){var v=toMin(s[i][1]);if(s[i][0]&&v<toMin(s[i][0]))v+=1440;return v}}return null}
+function firstIn(r){var t=r.mi||r.ai;return t?toMin(t):null}
+function sortAsc(a){return a.slice().sort(function(x,y){return x.date<y.date?-1:x.date>y.date?1:0})}
+/* returns {date: offDutyMinutes} for each record that has a previous record */
+function offDuty(recs){var s=sortAsc(recs),o={};for(var i=1;i<s.length;i++){var lo=lastOut(s[i-1]),fi=firstIn(s[i]);if(lo===null||fi===null)continue;var d=(dayNum(s[i].date)*1440+fi)-(dayNum(s[i-1].date)*1440+lo);if(d>=0)o[s[i].date]={mins:d,from:s[i-1].date,fromOut:s[i-1]}}return o}
+function summary(recs,req){var t=0;recs.forEach(function(r){t+=calc(r)});var th=t/60;return{totalMin:t,total:th,remaining:Math.max(0,req-th),days:recs.length,pct:req>0?Math.min(100,th/req*100):0}}
+function q(v){return '"'+String(v).replace(/"/g,'""')+'"'}
+function csvText(recs){var off=offDuty(recs),rows=[["Duty Date","Morning IN","Morning OUT","Afternoon IN","Afternoon OUT","Other Unpaid Break (minutes)","Total Credited Hours","Off-duty Hours"]];
+ sortAsc(recs).forEach(function(r){rows.push([r.date,r.mi?fmtT(r.mi):"",r.mo?fmtT(r.mo):"",r.ai?fmtT(r.ai):"",r.ao?fmtT(r.ao):"",Number(r.brk)||0,fmtH(calc(r)),off[r.date]?fmtH(off[r.date].mins):""])});
+ return rows.map(function(x){return x.map(q).join(",")}).join("\r\n")}
+function validRec(r){return r&&typeof r.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)}
+function loadRecs(st){try{var a=JSON.parse(st.getItem(KEY));return Array.isArray(a)?a.filter(validRec):[]}catch(e){return[]}}
+function saveRecs(st,recs){try{st.setItem(KEY,JSON.stringify(recs));return true}catch(e){return false}}
+</script>
+
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var recs=loadRecs(window.localStorage||{getItem:function(){return null}});
+var editing=null,sel=null,now=new Date(),calY=now.getFullYear(),calM=now.getMonth();
+function ymd(y,m,d){return y+"-"+(m<10?"0":"")+m+"-"+(d<10?"0":"")+d}
+function today(){var d=new Date();return ymd(d.getFullYear(),d.getMonth()+1,d.getDate())}
+function persist(){var ok;try{ok=saveRecs(window.localStorage,recs)}catch(e){ok=false}if(!ok)alert("Could not save to this browser's storage. Check that Chrome allows site data, and export a CSV as backup.");return ok}
+function find(d){for(var i=0;i<recs.length;i++)if(recs[i].date===d)return recs[i];return null}
+function toast(m){var t=$("toast");t.textContent=m;t.className="on";clearTimeout(toast.h);toast.h=setTimeout(function(){t.className=""},2200)}
+function show(v){document.querySelectorAll(".view").forEach(function(e){e.classList.toggle("on",e.id==="v-"+v)});document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.v===v)});window.scrollTo(0,0)}
+function readForm(){return{date:$("fDate").value,mi:$("fMI").value,mo:$("fMO").value,ai:$("fAI").value,ao:$("fAO").value,brk:Math.max(0,Math.floor(Number($("fBrk").value)||0))}}
+function fillForm(r){$("fDate").value=r.date;$("fMI").value=r.mi||"";$("fMO").value=r.mo||"";$("fAI").value=r.ai||"";$("fAO").value=r.ao||"";$("fBrk").value=r.brk||0;preview()}
+function clearForm(){editing=null;fillForm({date:today(),brk:0});$("formTitle").textContent="Add Attendance";$("banner").style.display="none"}
+function preview(){var r=readForm(),raw=sess(r.mi,r.mo)+sess(r.ai,r.ao),c=calc(r);$("prev").textContent="Credited hours: "+hrs(c)+(raw-r.brk<0&&raw>0?" (break is longer than worked time)":"")}
+function startEdit(d){var r=find(d);if(!r){toast("No saved record for that date");return}editing=d;fillForm(r);$("formTitle").textContent="Edit Attendance";var b=$("banner");b.textContent="Editing "+fmtD(d)+". Change the details, then tap Save Attendance.";b.style.display="block";show("add")}
+function del(d){if(!find(d)){toast("No saved record for that date");return}if(!confirm("Delete attendance for "+fmtD(d)+"?"))return;recs=recs.filter(function(r){return r.date!==d});if(persist()){if(editing===d)clearForm();toast("Attendance deleted");renderAll()}}
+function save(){var r=readForm();
+ if(!r.date){alert("Please choose the duty date.");return}
+ if(!!r.mi!==!!r.mo){alert("Morning needs both an IN and an OUT time.");return}
+ if(!!r.ai!==!!r.ao){alert("Afternoon needs both an IN and an OUT time.");return}
+ if(!r.mi&&!r.ai){alert("Enter at least one session (morning or afternoon).");return}
+ if(find(r.date)&&editing!==r.date&&!confirm("A record already exists for "+fmtD(r.date)+". Replace it?"))return;
+ var before=recs.slice();
+ if(editing&&editing!==r.date)recs=recs.filter(function(x){return x.date!==editing});
+ recs=recs.filter(function(x){return x.date!==r.date});recs.push(r);
+ if(persist()){toast("Attendance saved");clearForm();renderAll()}else recs=before}
+function renderDash(){var req=Number($("req").value)||500,s=summary(recs,req);
+ $("sTotal").textContent=num(s.total,2);$("sRem").textContent=num(s.remaining,2);$("sDays").textContent=s.days;$("sPct").textContent=num(s.pct,1)+"%";$("sBar").style.width=s.pct+"%"}
+function renderCal(){var first=new Date(calY,calM,1).getDay(),n=new Date(calY,calM+1,0).getDate(),h="",t=today();
+ $("mTitle").textContent=MONTHS[calM]+" "+calY;
+ for(var i=0;i<first;i++)h+='<div class="day blank"></div>';
+ for(var d=1;d<=n;d++){var k=ymd(calY,calM+1,d),r=find(k);
+  h+='<button class="day'+(r?" rec":"")+(k===t?" today":"")+(k===sel?" sel":"")+'" data-d="'+k+'"><b>'+d+'</b>'+(r?'<small>'+num(calc(r)/60,1)+'h</small>':'')+'</button>'}
+ $("days").innerHTML=h;
+ document.querySelectorAll(".day[data-d]").forEach(function(b){b.onclick=function(){sel=b.dataset.d;renderCal();renderDet()}});renderDet()}
+function renderDet(){var el=$("det");if(!sel){el.innerHTML='<p class="empty">Tap a date to view its attendance.</p>';return}
+ var r=find(sel);
+ if(!r){el.innerHTML='<h3>Date: '+fmtD(sel)+'</h3><p>No attendance recorded.</p><div class="row"><button class="p" id="dAdd">Add attendance</button></div>';
+  $("dAdd").onclick=function(){clearForm();$("fDate").value=sel;preview();show("add")};return}
+ var off=offDuty(recs)[sel];
+ el.innerHTML='<h3>Date: '+fmtD(r.date)+'</h3>'+
+ '<p><b>Morning:</b><br>IN: '+fmtT(r.mi)+'<br>OUT: '+fmtT(r.mo)+'</p>'+
+ '<p><b>Afternoon:</b><br>IN: '+fmtT(r.ai)+'<br>OUT: '+fmtT(r.ao)+'</p>'+
+ '<p>Other Unpaid Break: '+(Number(r.brk)||0)+' minutes</p>'+
+ '<div class="tot">Total Credited Hours: '+hrs(calc(r))+'</div>'+
+ (off?'<p class="note">Off-duty before this duty: '+hrs(off.mins)+'</p>':'')+
+ '<div class="row"><button id="dEdit">Edit</button><button class="d" id="dDel">Delete</button></div>';
+ $("dEdit").onclick=function(){startEdit(r.date)};$("dDel").onclick=function(){del(r.date)}}
+function renderHist(){var s=sortAsc(recs).reverse(),h="";
+ if(!s.length)h='<tr><td colspan="7" class="empty">No attendance saved yet.</td></tr>';
+ s.forEach(function(r){h+='<tr><td>'+fmtD2(r.date)+', '+r.date.slice(0,4)+'</td><td>'+fmtT(r.mi)+'</td><td>'+fmtT(r.mo)+'</td><td>'+fmtT(r.ai)+'</td><td>'+fmtT(r.ao)+'</td><td>'+hrs(calc(r))+'</td><td class="a"><button class="sm" data-e="'+r.date+'">Edit</button><button class="sm d" data-x="'+r.date+'">Delete</button></td></tr>'});
+ $("tbody").innerHTML=h;
+ document.querySelectorAll("[data-e]").forEach(function(b){b.onclick=function(){startEdit(b.dataset.e)}});
+ document.querySelectorAll("[data-x]").forEach(function(b){b.onclick=function(){del(b.dataset.x)}});
+ var off=offDuty(recs),keys=Object.keys(off).sort().reverse(),o="";
+ keys.forEach(function(k){var e=off[k],r=find(k),pr=find(e.from);o+='<div class="off">'+fmtD2(e.from)+' '+fmtT(lastOut(pr)!==null?(function(){var v=lastOut(pr)%1440;return Math.floor(v/60)+":"+("0"+v%60).slice(-2)})():"")+' &rarr; '+fmtD2(k)+' '+fmtT(r.mi||r.ai)+': <b>'+hrs(e.mins)+'</b></div>'});
+ $("offList").innerHTML=o||'<p class="empty">Off-duty hours appear once you have two or more records.</p>'}
+function renderAll(){renderDash();renderCal();renderHist()}
+function exportCsv(){if(!recs.length){toast("No records to export");return}
+ var blob=new Blob(["\ufeff"+csvText(recs)],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download="OJT_Attendance_"+today()+".csv";document.body.appendChild(a);a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);toast("CSV exported")}
+
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){show(b.dataset.v)}});
+["fDate","fMI","fMO","fAI","fAO","fBrk"].forEach(function(id){$(id).addEventListener("input",preview)});
+$("bSave").onclick=save;$("bClear").onclick=clearForm;
+$("bEdit").onclick=function(){var d=$("fDate").value;if(!d){alert("Choose the duty date to edit.");return}startEdit(d)};
+$("bDel").onclick=function(){var d=$("fDate").value;if(!d){alert("Choose the duty date to delete.");return}del(d)};
+$("pM").onclick=function(){calM--;if(calM<0){calM=11;calY--}renderCal()};
+$("nM").onclick=function(){calM++;if(calM>11){calM=0;calY++}renderCal()};
+$("bCsv").onclick=exportCsv;
+var rq=null;try{rq=localStorage.getItem(RKEY)}catch(e){}
+$("req").value=Number(rq)>0?Number(rq):500;
+$("req").addEventListener("input",function(){var v=Number($("req").value);if(v>0){try{localStorage.setItem(RKEY,String(v))}catch(e){}}renderDash()});
+clearForm();renderAll();
+window.__ojt={get recs(){return recs},save:save,del:del,startEdit:startEdit,csv:function(){return csvText(recs)}};
+})();
+</script>
+</body>
+</html>
